@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7CJlNhm5OyYBENGELuN243Z/bTzcNqWavkbm1XEjHy8='; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-80Fq3r/IR3nyV1WEum1tEL73Yi7ax8hSw8oQsEc9ACM='; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none';">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive,noimageindex,nosnippet">
 <meta name="theme-color" content="#efe6d5">
@@ -727,7 +727,7 @@ function fitPage(sheet){
   if(title.scrollWidth>minW-2)title.style.fontSize=Math.max(18,headingSize*(minW-2)/title.scrollWidth-.25)+'px';
   const area=box.querySelector('.pictures');
   if(area){
-    area.style.minHeight='';
+    area.style.minHeight='';area.style.marginBottom='';
     for(const b of area.children)b.style.cssText='width:1px;height:1px;left:20px;top:20px';
   }
   if(sideways){fitSideways(sheet,box,title,area,p,w,h);return}
@@ -746,7 +746,7 @@ function fitPage(sheet){
   if(area.clientHeight<Math.min(90,w*.31)||box.scrollHeight>box.clientHeight+2){
     sheet.classList.add('overflow');
     area.style.minHeight=Math.round(Math.min(w*.78,250))+'px';
-  }else area.style.minHeight='';
+  }else area.style.minHeight='';area.style.marginBottom='';
   placePhotos(area,p);
 }
 function fitSideways(sheet,box,title,area,p,w,h){
@@ -762,7 +762,7 @@ function fitSideways(sheet,box,title,area,p,w,h){
     while(f>16&&box.scrollHeight>box.clientHeight+1){f-=.5;sheet.style.setProperty('--body',f+'px')}
     if(box.scrollHeight>box.clientHeight+1)sheet.classList.add('overflow');
   }
-  if(area)placePhotos(area,p);
+  if(area){ const cap=box.querySelector('.caption'); if(p.text)area.style.marginBottom=cap?(cap.clientHeight+10)+'px':'0px'; placePhotos(area,p) }
 }
 function placePhotos(area,p){
   let W=area.clientWidth,H=area.clientHeight;
@@ -771,7 +771,7 @@ function placePhotos(area,p){
   const shapes=p.ids.map(id=>model.sizes[id][0]/model.sizes[id][1]);
   const count=shapes.length;
   const inset=Math.min(11,Math.max(5,W*.02));
-  const gap=Math.min(20,Math.max(10,W*.038));
+  const gap=sideways&&W<180?7:Math.min(20,Math.max(10,W*.038));
   const bump=clamp(H*.02,3,9);
   const border=clamp(W*(count===1?.019:.013),3,9);
   const arrange=(idx,x,y,w,h,angle,tape=true)=>{
@@ -785,7 +785,7 @@ function placePhotos(area,p){
     b.classList.toggle('tiny',pw<130);
   };
   W-=2*inset;H-=bump*2;
-  if(sideways&&count>1&&W/H>1.4){
+  if(sideways&&count>1&&W/H>1.4&&(count<4||W/H>2.1&&W>445)){
     const span=(W-(count-1)*gap)/count;
     btns.forEach((b,j)=>arrange(j,inset+j*(span+gap),bump,span,H,j%2?-1:1));
     return;
