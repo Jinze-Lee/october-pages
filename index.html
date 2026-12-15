@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ho2d961euuwU3OhbUsCbbaN+1cdByqG+xrznmWC9HPo='; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ErUEPMrYbZJfRkrqzY/U/9YeIF5CUfGWvCkr5V63FuA='; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src 'self'; object-src 'none'; form-action 'none'; base-uri 'none';">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow,noarchive,noimageindex,nosnippet">
 <meta name="theme-color" content="#efe6d5">
@@ -57,7 +57,7 @@ img{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;-webkit
 #slot{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;isolation:isolate;padding:0;touch-action:pan-y pinch-zoom}
 #book{position:relative;width:var(--bw);height:var(--bh);perspective:2450px;perspective-origin:50% 58%;margin-top:-7px;isolation:isolate}
 #surface,#fx,.spread{position:absolute;inset:0}
-#fx{pointer-events:none;z-index:10;perspective:2250px;perspective-origin:50% 55%}
+#fx{pointer-events:none;z-index:10;perspective:5400px;perspective-origin:50% 50%}
 .block{position:absolute;inset:1px -2px -7px -2px;border-radius:10px 12px 12px 9px;background:#a93924;box-shadow:0 25px 36px -16px #4f351b56,0 8px 10px -3px #37201349,0 2px 3px #61320f50}
 .block:before,.block:after{content:'';position:absolute;inset:3px 3px 2px 3px;border-radius:9px;background:repeating-linear-gradient(to top,#cabea5 0px,#f8efda .75px,#ded4b9 1.55px,#e7dac0 2px);box-shadow:0 1px 1px #64491c66}
 .closed .block:before,.closed .block:after{left:2.8%}
@@ -322,7 +322,10 @@ footer{display:flex;flex-direction:column;align-items:center;gap:clamp(7px,1.4vh
 }
 
 @media(max-width:355px){.dateline{gap:.47em;letter-spacing:0}.date{word-spacing:0}#reader:not(.broad) .c-copy{top:5.6%}#reader:not(.broad) .c-post{top:21.2%}}
-@media(max-height:680px){#reader:not(.broad) .c-copy{top:5.7%}#reader:not(.broad) .c-title{font-size:13.5em}#reader:not(.broad) .c-over{font-size:4.3em}}</style>
+@media(max-height:680px){#reader:not(.broad) .c-copy{top:5.7%}#reader:not(.broad) .c-title{font-size:13.5em}#reader:not(.broad) .c-over{font-size:4.3em}}
+
+
+.tool.waiting[aria-pressed="true"]:after{animation:none;transform:scaleX(0)}</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden" focusable="false"><defs>
@@ -442,6 +445,9 @@ function el(name,cls,content){
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const decode=str=>Uint8Array.from(atob(str),v=>v.charCodeAt(0));
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const navigation=performance.getEntriesByType('navigation')[0];
+const economical=!!(navigator.connection?.saveData||/2g/.test(navigator.connection?.effectiveType||'')||
+  (navigation&&navigation.responseEnd-navigation.requestStart>4700));
 let model,secret,sideways=false,wide=false,page=0,openLayer=null,returnTo=null,closed=false,timer=0,autoOn=false,anim=null,seq=0,loading=false;
 let indexList=[],picList=[],picIndex=0,currentPic=-1;
 let width=0,height=0,navTrack=false,ignoreUntil=0;
@@ -477,7 +483,7 @@ async function fetchPart(tag){
   else{
     const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),(tag.startsWith('p/s')?65000:120000));
     try{
-      const r=await fetch('./'+tag+'.bin',{credentials:'omit',referrerPolicy:'no-referrer',signal:ctrl.signal});
+      const r=await fetch('./'+tag+'.bin',{credentials:'omit',referrerPolicy:'no-referrer',priority:tag==='p/brush'||tag==='p/ink'?'low':'auto',signal:ctrl.signal});
       if(!r.ok)throw Error('Data unavailable');
       bytes=new Uint8Array(await r.arrayBuffer());
     }finally{clearTimeout(tm)}
@@ -552,7 +558,7 @@ async function boot(){
   gate.hidden=true;ui.hidden=false;
   measure();
   render(false);
-  if(!embedded)setTimeout(loadFaces,navigator.connection?.saveData?7500:1750);
+  if(!embedded&&!economical)setTimeout(loadFaces,1750);
   if(document.fonts)document.fonts.ready.then(()=>requestAnimationFrame(fitAll));
   if(location.hash&&!embedded)window.addEventListener('hashchange',()=>location.reload());
 }
@@ -603,6 +609,7 @@ function loadPhoto(btn,id,alt,viewer=false){
   img.dataset.id=String(id);
   img.decoding='sync';
   const label=el('span','pictureWait','照片加载中…');
+  btn.classList.remove('partial','ready','sample');
   btn.replaceChildren(img,label);
   let high=false;
   if(model.minis[id]&&(!viewer||[0,161,4,60].includes(id))){
@@ -617,7 +624,7 @@ function loadPhoto(btn,id,alt,viewer=false){
     label.textContent='点此重试';
     btn.dataset.error='yes';
   };
-  img.onload=()=>{if(high&&img.currentSrc.indexOf('blob:')===0){btn.classList.add('ready');btn.classList.remove('sample')}};
+  img.onload=()=>{if(high&&(img.currentSrc||img.src).indexOf('blob:')===0){btn.classList.add('ready');btn.classList.remove('sample')}};
   img.onerror=fail;
   btn.removeAttribute('data-error');
   if(viewer&&!embedded&&id!==0&&id!==161&&!pool.has(id)){
@@ -958,7 +965,7 @@ function syncAuto(){
 }
 function stopAuto(){
   clearTimeout(timer);
-  if(autoOn){autoOn=false;syncAuto()}
+  if(autoOn){autoOn=false;auto.classList.remove('waiting');syncAuto()}
 }
 function planAuto(){
   clearTimeout(timer);
@@ -966,6 +973,15 @@ function planAuto(){
   const here=model.pages.slice(page-1,faceEnd(page));
   const length=here.reduce((x,p)=>x+(p.text+p.quote+p.caption).length,0);
   const seconds=clamp(Math.ceil((wide?11:8)+length/6),9,34);
+  if(surface.querySelector('.mount[data-error]'))return stopAuto();
+  if(surface.querySelector('.mount:not(.ready)')){
+    auto.classList.add('waiting');
+    syncAuto();
+    $('hint').textContent='照片放好后，会继续自动翻页';
+    timer=setTimeout(()=>{if(autoOn)planAuto()},320);
+    return;
+  }
+  auto.classList.remove('waiting');
   auto.setAttribute('aria-pressed','false');
   void auto.offsetHeight;
   auto.style.setProperty('--time',seconds+'s');
@@ -1064,12 +1080,12 @@ function displayPic(){
   const caption=model.captions[id]||matched?.title||(id===0?'手账原封面':'七日行程图');
   const frame=el('div','zoomframe');
   $('lightImage').replaceChildren(frame);
-  loadPhoto(frame,id,caption,true);
+  loadPhoto(frame,id,caption,true);applyZoom();
   $('lightCaption').textContent=caption;
   $('picCount').textContent=(picIndex+1)+' / '+picList.length;
   $('backPhoto').disabled=picIndex===0;$('nextPhoto').disabled=picIndex===picList.length-1;
   for(const adj of [picList[picIndex+1],picList[picIndex-1]]){
-    if(adj!==undefined&&!navigator.connection?.saveData)sampleURL(adj).catch(()=>{});
+    if(adj!==undefined&&!economical)sampleURL(adj).catch(()=>{});
   }
 }
 function nextPic(n){
@@ -1081,6 +1097,11 @@ const light=$('lightImage'),touches=new Map();
 let magnify=1,px=0,py=0,d0=0,z0=1,sx=0,sy=0,xx=0,yy=0,ox=0,oy=0,zoomedGesture=false,moveDist=0;
 function applyZoom(withEase=false){
   const img=light.querySelector('img');
+  if(img&&model.sizes[currentPic]){
+    const [iw,ih]=model.sizes[currentPic];
+    const size=Math.min(light.clientWidth/iw,light.clientHeight/ih,1.55);
+    img.style.width=(iw*size)+'px';img.style.height=(ih*size)+'px';
+  }
   $('zoom').querySelector('span').textContent=magnify>1.01?'还原':'放大';
   $('zoom').querySelector('use').setAttribute('href',magnify>1.01?'#i-minus':'#i-zoom');
   if(!img)return;
