@@ -1,0 +1,12 @@
+# Publish the reader and sealed resources only
+*
+!.gitignore
+!.nojekyll
+!index.html
+!p/
+!p/*.bin
+!book.bin
+!fonts/
+!fonts/*-OFL.txt
+!favicon.svg
+!robots.txt
